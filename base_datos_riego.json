@@ -1,0 +1,394 @@
+{
+  "metadata": {
+    "sources": [
+      "Ingenieria de Riego a Presion - M.C. Rene Martinez Elizondo (UACH)",
+      "FAO Irrigation and Drainage Paper No. 56 - Crop Evapotranspiration (Allen, Pereira, Raes, Smith)",
+      "Estadisticas del Agua en Mexico 2023 - Comision Nacional del Agua (CONAGUA)",
+      "Calendarizacion del Riego: Teoria y Practica - Waldo Ojeda Bustamante, Jorge Flores Velazquez (IMTA) - Full Volume",
+      "Captacion de Agua de Lluvia y Uso Eficiente del Agua para la Produccion Agropecuaria - Ramirez Luna, Cortes Torres, Gomez Garzon (IMTA)",
+      "Temperatura Media por Entidad Federativa y Nacional 2025 - Servicio Meteorologico Nacional (SMN) / CONAGUA"
+    ],
+    "institution": "Universidad Autonoma Chapingo - Departamento de Irrigacion",
+    "version": "11.0_MartinezCriteria_Integrated",
+    "target_system": "Irri-Castor Embedded RAG-FSM"
+  },
+  "fsm_states_and_inputs": {
+    "state_1_crop_category": ["cereals", "vegetables", "orchards", "forage", "berries"],
+    "state_2_environment": ["open_sky", "greenhouse"],
+    "state_3_climate_region": ["arid_seco", "temperate_templado", "tropical_humid"],
+    "state_4_topography": ["flat_plano", "slope_pendiente"],
+    "state_5_soil_texture": ["arena", "franco_arenosa", "franca", "franco_arcillosa", "arcilla"],
+    "state_6_water_source": ["pozo", "canal", "presa"],
+    "state_7_electricity": ["yes_electric", "no_motor", "solar_offgrid"],
+    "state_8_conagua_rha": ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII"],
+    "state_9_budget_tier": ["low", "medium", "high"],
+    "state_10_mexico_state": ["Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Coahuila", "Colima", "Chiapas", "Chihuahua", "Ciudad de México", "Durango", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Estado de México", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas", "Nacional"],
+    "state_11_water_quality_chemical": ["normal_clean", "hard_water_high_calcium", "high_iron_magnesium"]
+  },
+  "agronomic_reference_data": {
+    "soil_moisture_constants_cuadro_1_6": {
+      "arena": { "capacidad_campo_pct_range": [5.0, 7.0], "punto_marchitez_permanente_pct_range": [1.0, 3.0], "conduction_capilar": "pobre", "filtracion_velocidad": "mayor_a_6_cm_hr" },
+      "franco_arenosa": { "capacidad_campo_pct_range": [8.0, 13.0], "punto_marchitez_permanente_pct_range": [4.0, 6.0], "conduction_capilar": "moderada", "filtracion_velocidad": "media_alta" },
+      "franca": { "capacidad_campo_pct_range": [12.0, 18.0], "punto_marchitez_permanente_pct_range": [4.0, 11.0], "conduction_capilar": "buena", "filtracion_velocidad": "media" },
+      "franco_arcillosa": { "capacidad_campo_pct_range": [18.0, 23.0], "punto_marchitez_permanente_pct_range": [9.0, 10.0], "conduction_capilar": "buena_alta", "filtracion_velocidad": "media_baja" },
+      "arcilla": { "capacidad_campo_pct_range": [23.0, 46.0], "punto_marchitez_permanente_pct_range": [13.0, 29.0], "conduction_capilar": "excelente", "filtracion_velocidad": "muy_baja" }
+    },
+    "crop_constraints": {
+      "cereals": { "sensitive_to_flooding": false, "sprinkler_compatible": true, "max_slope_pct": 4.0 },
+      "vegetables": { "sensitive_to_flooding": true, "sprinkler_compatible": false, "max_slope_pct": 12.0 },
+      "orchards": { "sensitive_to_flooding": false, "sprinkler_compatible": true, "max_slope_pct": 20.0 },
+      "forage": { "sensitive_to_flooding": false, "sprinkler_compatible": true, "max_slope_pct": 8.0 },
+      "berries": { "sensitive_to_flooding": true, "sprinkler_compatible": false, "max_slope_pct": 15.0 }
+    },
+    "fao_56_tables_12_and_22": {
+      "cereals": {
+        "representative_crops": ["maize_field", "barley", "spring_wheat", "sorghum_grain"],
+        "kc_initial": 0.30, "kc_mid_range": [1.00, 1.20], "kc_end_range": [0.25, 0.60], "root_depth_zr_min_max_m": [1.0, 1.7], "depletion_fraction_p_standard": 0.55,
+        "specific_crop_data": {
+          "maize_field_grain": { "kc_ini": 0.30, "kc_mid": 1.20, "kc_end": 0.35, "zr_range_m": [1.0, 1.7], "p_depletion": 0.55 },
+          "spring_wheat": { "kc_ini": 0.30, "kc_mid": 1.15, "kc_end": 0.25, "zr_range_m": [1.0, 1.5], "p_depletion": 0.55 },
+          "barley": { "kc_ini": 0.30, "kc_mid": 1.15, "kc_end": 0.25, "zr_range_m": [1.0, 1.5], "p_depletion": 0.55 }
+        }
+      },
+      "vegetables": {
+        "representative_crops": ["tomato", "sweet_peppers", "cabbage", "broccoli", "onion_dry"],
+        "kc_initial_range": [0.50, 0.70], "kc_mid_range": [1.00, 1.15], "kc_end_range": [0.70, 0.95], "root_depth_zr_min_max_m": [0.3, 1.5], "depletion_fraction_p_standard_range": [0.20, 0.50],
+        "specific_crop_data": {
+          "tomato": { "kc_ini": 0.60, "kc_mid": 1.15, "kc_end": 0.70, "zr_range_m": [0.7, 1.5], "p_depletion": 0.40 },
+          "sweet_peppers_bell": { "kc_ini": 0.60, "kc_mid": 1.05, "kc_end": 0.90, "zr_range_m": [0.5, 1.0], "p_depletion": 0.30 },
+          "cabbage": { "kc_ini": 0.70, "kc_mid": 1.05, "kc_end": 0.95, "zr_range_m": [0.5, 0.8], "p_depletion": 0.45 },
+          "onion_dry": { "kc_ini": 0.70, "kc_mid": 1.05, "kc_end": 0.75, "zr_range_m": [0.3, 0.6], "p_depletion": 0.30 }
+        }
+      },
+      "orchards": {
+        "representative_crops": ["avocado", "citrus", "walnut_orchard", "olives"],
+        "kc_initial_range": [0.40, 0.90], "kc_mid_range": [0.70, 1.05], "kc_end_range": [0.45, 0.95], "root_depth_zr_min_max_m": [0.5, 2.4], "depletion_fraction_p_standard_range": [0.40, 0.70],
+        "specific_crop_data": {
+          "avocado": { "kc_ini": 0.60, "kc_mid": 0.85, "kc_end": 0.75, "zr_range_m": [0.5, 1.0], "p_depletion": 0.70 },
+          "citrus_70pct_canopy": { "kc_ini": 0.70, "kc_mid": 0.70, "kc_end": 0.70, "zr_range_m": [1.2, 1.5], "p_depletion": 0.50 },
+          "walnut_orchard": { "kc_ini": 0.40, "kc_mid": 1.05, "kc_end": 0.65, "zr_range_m": [1.7, 2.4], "p_depletion": 0.50 },
+          "olives_40_60pct_cover": { "kc_ini": 0.50, "kc_mid": 0.60, "kc_end": 0.55, "zr_range_m": [1.2, 1.7], "p_depletion": 0.65 }
+        }
+      },
+      "forage": {
+        "representative_crops": ["alfalfa_hay", "bermuda_hay", "clover_hay", "grazing_pasture"],
+        "kc_initial_range": [0.30, 0.55], "kc_mid_range": [0.75, 1.20], "kc_end_range": [0.65, 1.15], "root_depth_zr_min_max_m": [0.5, 3.0], "depletion_fraction_p_standard_range": [0.40, 0.60],
+        "specific_crop_data": {
+          "alfalfa_hay_averaged": { "kc_ini": 0.40, "kc_mid": 0.95, "kc_end": 0.90, "zr_range_m": [1.0, 2.0], "p_depletion": 0.55 },
+          "bermuda_hay_averaged": { "kc_ini": 0.55, "kc_mid": 1.00, "kc_end": 0.85, "zr_range_m": [1.0, 1.5], "p_depletion": 0.55 },
+          "clover_hay_berseem": { "kc_ini": 0.40, "kc_mid": 0.90, "kc_end": 0.85, "zr_range_m": [0.6, 0.9], "p_depletion": 0.50 }
+        }
+      },
+      "berries": {
+        "representative_crops": ["berries_bushes", "strawberries"],
+        "kc_initial_range": [0.30, 0.40], "kc_mid_range": [0.85, 1.05], "kc_end_range": [0.50, 0.75], "root_depth_zr_min_max_m": [0.2, 1.2], "depletion_fraction_p_standard_range": [0.20, 0.50],
+        "specific_crop_data": {
+          "berries_bushes": { "kc_ini": 0.30, "kc_mid": 1.05, "kc_end": 0.50, "zr_range_m": [0.6, 1.2], "p_depletion": 0.50 },
+          "strawberries": { "kc_ini": 0.40, "kc_mid": 0.85, "kc_end": 0.75, "zr_range_m": [0.2, 0.3], "p_depletion": 0.20 }
+        }
+      }
+    },
+    "conagua_hydrological_context_2023": {
+      "rha_data_cuadro_3_4_and_2_3": {
+        "I": { "name": "Peninsula de Baja California", "annual_normal_precipitation_mm": 159.4, "water_pressure_pct_2022": 89.9, "pressure_classification": "Alto", "water_scarcity_risk": "critical" },
+        "II": { "name": "Noroeste", "annual_normal_precipitation_mm": 425.8, "water_pressure_pct_2022": 83.2, "pressure_classification": "Alto", "water_scarcity_risk": "critical" },
+        "III": { "name": "Pacifico Norte", "annual_normal_precipitation_mm": 759.1, "water_pressure_pct_2022": 40.5, "pressure_classification": "Alto", "water_scarcity_risk": "high" },
+        "IV": { "name": "Balsas", "annual_normal_precipitation_mm": 926.2, "water_pressure_pct_2022": 48.4, "pressure_classification": "Alto", "water_scarcity_risk": "high" },
+        "V": { "name": "Pacifico Sur", "annual_normal_precipitation_mm": 1205.2, "water_pressure_pct_2022": 5.4, "pressure_classification": "Sin estres", "water_scarcity_risk": "low" },
+        "VI": { "name": "Rio Bravo", "annual_normal_precipitation_mm": 384.2, "water_pressure_pct_2022": 75.0, "pressure_classification": "Alto", "water_scarcity_risk": "critical" },
+        "VII": { "name": "Cuencas Centrales del Norte", "annual_normal_precipitation_mm": 388.0, "water_pressure_pct_2022": 83.0, "pressure_classification": "Alto", "water_scarcity_risk": "critical" },
+        "VIII": { "name": "Lerma-Santiago-Pacifico", "annual_normal_precipitation_mm": 810.3, "water_pressure_pct_2022": 45.9, "pressure_classification": "Alto", "water_scarcity_risk": "high" },
+        "IX": { "name": "Golfo Norte", "annual_normal_precipitation_mm": 851.0, "water_pressure_pct_2022": 21.0, "pressure_classification": "Medio", "water_scarcity_risk": "moderate" },
+        "X": { "name": "Golfo Centro", "annual_normal_precipitation_mm": 1820.0, "water_pressure_pct_2022": 6.4, "pressure_classification": "Sin estres", "water_scarcity_risk": "low" },
+        "XI": { "name": "Frontera Sur", "annual_normal_precipitation_mm": 2001.3, "water_pressure_pct_2022": 1.7, "pressure_classification": "Sin estres", "water_scarcity_risk": "low" },
+        "XII": { "name": "Peninsula de Yucatan", "annual_normal_precipitation_mm": 1250.6, "water_pressure_pct_2022": 19.1, "pressure_classification": "Bajo", "water_scarcity_risk": "moderate" },
+        "XIII": { "name": "Aguas del Valle de México", "annual_normal_precipitation_mm": 659.0, "water_pressure_pct_2022": 128.6, "pressure_classification": "Muy alto", "water_scarcity_risk": "extreme" }
+      },
+      "national_balance_metrics": { "evapotranspiration_loss_pct": 71.7, "surface_runoff_pct": 22.0, "subsurface_infiltration_pct": 6.3, "total_renewable_freshwater_hm3_year": 461640.0 }
+    },
+    "waldo_ojeda_calendarizacion_2015": {
+      "tabla_3_4_seasonal_depletion_fraction_f": {
+        "cebolla": { "siembra_to_formacion_bulbo": 0.8, "formacion_bulbo_to_tamano_medio": 0.5, "tamano_medio_to_maximo_desarrollo": 0.4, "maximo_desarrollo_to_maduracion": 0.7 },
+        "frijol": { "siembra_to_inicio_floracion": 0.7, "floracion_to_inicio_envaine": 0.4, "envaine_to_maduracion": 0.5, "maduracion_to_cosecha": 0.8 },
+        "granos": { "siembra_to_embote": 0.7, "embote_to_espigamiento": 0.5, "espigamiento_to_grano_lechoso": 0.5, "grano_lechoso_to_maduracion": 0.6 },
+        "maiz": { "siembra_to_encane": 0.8, "encane_to_espigue": 0.5, "espigue_to_grano_lechoso": 0.4, "grano_lechoso_to_maduracion": 0.5, "maduracion_to_cosecha": 0.8 },
+        "papa": { "siembra_to_formacion_estolones": 0.8, "estolones_to_formacion_tuberculo": 0.5, "tuberculo_to_2_3_maximo": 0.4, "2_3_maximo_to_maduracion": 0.7 },
+        "general_frequency_rules": { "alta_frecuencia_goteo_range": [0.2, 0.6], "baja_frecuencia_gravedad_range": [0.4, 0.8], "root_depth_effect": "As root depth increases, the value of depletion fraction f increases." }
+      },
+      "tabla_3_5_volumetric_moisture_constants": {
+        "arena_gruesa": { "humedad_aprovechable_pct_cm_m": [2.0, 6.0], "humedad_facilmente_aprovechable_pct_cm_m": [1.0, 3.0], "capacidad_campo_pct_cm_m": [6.0, 12.0] },
+        "arena_fina": { "humedad_aprovechable_pct_cm_m": [6.0, 8.0], "humedad_facilmente_aprovechable_pct_cm_m": [3.0, 4.0], "capacidad_campo_pct_cm_m": [10.0, 18.0] },
+        "arena_franca": { "humedad_aprovechable_pct_cm_m": [9.0, 10.0], "humedad_facilmente_aprovechable_pct_cm_m": [4.0, 5.0], "capacidad_campo_pct_cm_m": [15.0, 25.0] },
+        "franco_arenosa": { "humedad_aprovechable_pct_cm_m": [10.0, 12.0], "humedad_facilmente_aprovechable_pct_cm_m": [5.0, 6.0], "capacidad_campo_pct_cm_m": [15.0, 30.0] },
+        "franco_limosa": { "humedad_aprovechable_pct_cm_m": [17.0, 21.0], "humedad_facilmente_aprovechable_pct_cm_m": [9.0, 11.0], "capacidad_campo_pct_cm_m": [25.0, 35.0] },
+        "franco_arcillo_limosa": { "humedad_aprovechable_pct_cm_m": [15.0, 17.0], "humedad_facilmente_aprovechable_pct_cm_m": [8.0, 9.0], "capacidad_campo_pct_cm_m": [30.0, 40.0] },
+        "arcillo_limosa": { "humedad_aprovechable_pct_cm_m": [13.0, 14.0], "humedad_facilmente_aprovechable_pct_cm_m": [6.0, 7.0], "capacidad_campo_pct_cm_m": [30.0, 40.0] },
+        "arcilla": { "humedad_aprovechable_pct_cm_m": [11.0, 13.0], "humedad_facilmente_aprovechable_pct_cm_m": [6.0, 7.0], "capacidad_campo_pct_cm_m": [30.0, 45.0] }
+      },
+      "tabla_3_6_gravimetric_soil_parameters_marshall_holmes": {
+        "arenosa": { "da_g_cm3": 1.65, "da_range": [1.55, 1.8], "saturacion_pct": 38.0, "sat_range": [32.0, 42.0], "cc_pct": 9.0, "cc_range": [6.0, 12.0], "pmp_pct": 4.0, "pmp_range": [4.0, 6.0], "ha_pct": 5.0, "ha_range": [4.0, 6.0] },
+        "franco_arenosa": { "da_g_cm3": 1.5, "da_range": [1.4, 1.6], "saturacion_pct": 43.0, "sat_range": [40.0, 47.0], "cc_pct": 14.0, "cc_range": [10.0, 18.0], "pmp_pct": 6.0, "pmp_range": [4.0, 8.0], "ha_pct": 8.0, "ha_range": [6.0, 10.0] },
+        "franca": { "da_g_cm3": 1.4, "da_range": [1.35, 1.5], "saturacion_pct": 47.0, "sat_range": [43.0, 49.0], "cc_pct": 22.0, "cc_range": [18.0, 26.0], "pmp_pct": 10.0, "pmp_range": [8.0, 12.0], "ha_pct": 12.0, "ha_range": [10.0, 14.0] },
+        "franco_arcillosa": { "da_g_cm3": 1.35, "da_range": [1.3, 1.4], "saturacion_pct": 49.0, "sat_range": [47.0, 51.0], "cc_pct": 27.0, "cc_range": [23.0, 31.0], "pmp_pct": 13.0, "pmp_range": [11.0, 15.0], "ha_pct": 14.0, "ha_range": [12.0, 16.0] },
+        "franco_limosa": { "da_g_cm3": 1.3, "da_range": [1.25, 1.35], "saturacion_pct": 51.0, "sat_range": [49.0, 53.0], "cc_pct": 31.0, "cc_range": [27.0, 35.0], "pmp_pct": 15.0, "pmp_range": [13.0, 17.0], "ha_pct": 16.0, "ha_range": [14.0, 18.0] },
+        "arcillosa": { "da_g_cm3": 1.25, "da_range": [1.2, 1.3], "saturacion_pct": 53.0, "sat_range": [51.0, 55.0], "cc_pct": 35.0, "cc_range": [31.0, 39.0], "pmp_pct": 17.0, "pmp_range": [15.0, 19.0], "ha_pct": 18.0, "ha_range": [16.0, 20.0] }
+      },
+      "tabla_application_efficiencies_page_100": {
+        "sistemas_aspersion_y_mecanizados": {
+          "lateral_fijo": { "eficiencia_aplicacion_pct_range": [60.0, 85.0], "agua_requerida_cm_por_cm_raices_range": [1.2, 1.7] },
+          "canon_viajero": { "eficiencia_aplicacion_pct_range": [55.0, 80.0], "agua_requerida_cm_por_cm_raices_range": [1.2, 1.8] },
+          "canon_estacionario": { "eficiencia_aplicacion_pct_range": [50.0, 75.0], "agua_requerida_cm_por_cm_raices_range": [1.3, 2.0] },
+          "pivote_central_alta_presion": { "eficiencia_aplicacion_pct_range": [65.0, 85.0], "agua_requerida_cm_por_cm_raices_range": [1.3, 1.5] },
+          "pivote_central_baja_presion": { "eficiencia_aplicacion_pct_range": [75.0, 90.0], "agua_requerida_cm_por_cm_raices_range": [1.1, 1.3] },
+          "lateral_avance_frontal": { "eficiencia_aplicacion_pct_range": [80.0, 90.0], "agua_requerida_cm_por_cm_raices_range": [1.1, 1.2] },
+          "movimiento_lineal": { "eficiencia_aplicacion_pct_range": [80.0, 90.0], "agua_requerida_cm_por_cm_raices_range": [1.1, 1.2] }
+        },
+        "sistemas_microirrigacion": {
+          "goteo": { "eficiencia_aplicacion_pct_range": [80.0, 95.0], "agua_requerida_cm_por_cm_raices_range": [1.05, 1.2] },
+          "asperjador_o_nebulizador": { "eficiencia_aplicacion_pct_range": [75.0, 90.0], "agua_requerida_cm_por_cm_raices_range": [1.1, 1.3] }
+        },
+        "operating_conditions_note": "Bajo condiciones de viento y amplio espaciamiento entre aspersores, los sistemas por aspersion presentan menores eficiencias que las mostradas en la tabla."
+      },
+      "tabla_5_9_wetting_factors_fm": { "lluvia": 1.0, "aspersion": 1.0, "melgas_y_bordos": 1.0, "surcos_profundos": 1.0, "surcos_poco_profundos": 0.5, "surcos_alternos": 0.5, "goteo": 0.25 },
+      "tabla_5_10_drying_times_td_and_persistence_pr": {
+        "arcilla": { "drying_time_days_td": 10, "persistence_factor_pr": 3.89 },
+        "franco_arcilloso": { "drying_time_days_td": 7, "persistence_factor_pr": 2.9 },
+        "franco_limoso": { "drying_time_days_td": 5, "persistence_factor_pr": 2.26 },
+        "franco_arenoso": { "drying_time_days_td": 4, "persistence_factor_pr": 1.92 },
+        "arena_franca": { "drying_time_days_td": 3, "persistence_factor_pr": 1.6 },
+        "arena": { "drying_time_days_td": 2, "persistence_factor_pr": 1.29 }
+      },
+      "tabla_7_3_tezontle_greenhouse_substrate_properties": { "bulk_density_g_cm3": 0.77, "real_density_g_cm3": 2.65, "total_porous_space_vol_pct": 70.94, "air_vol_pct": 48.45, "readily_assimilable_water_vol_pct": 6.55, "reserve_water_vol_pct": 1.63, "hard_to_assimilate_water_vol_pct": 14.31, "ph": 4.6 },
+      "anexo_c_tiempo_termico_equations": {
+        "normalized_growing_degree_days_x": "x = sum(GDD) / alpha_0",
+        "crop_coefficient_curve_model_c_1": "Kc = K_max - (K_max - K_1) * erfc(((x - x_Kmax) / alpha_1)^2)",
+        "root_depth_growth_model_c_3": "Pr = P_ro + (P_rmax - P_ro) * (1 - e^(-alpha_2 * sum(GDD)))",
+        "conceptual_justification_en": "Thermal time (Growing Degree Days - GDD) automatically scales crop phenological coefficients across contrasting climates, avoiding the regional limitations of standard civil time metrics (Days After Planting)."
+      },
+      "anexo_c_specific_crop_thermal_parameters": {
+        "papa_solanum_tuberosum": { "k_co_initial": 0.2, "k_max": 1.3, "x_kmax_normalized": 0.6, "planting_depth_rdo_m": "variable", "maximum_root_depth_rdmax_m": "variable", "alpha_0_thermal_cycle_gdd": 2100.0, "alpha_3_intercept_by_system": { "gravedad": 0.68, "aspersion_pivote": 0.45 }, "alpha_4_slope": 0.1 },
+        "maiz_zea_mays": {
+          "k_co_initial": 0.2, "k_max": 1.25, "x_kmax_normalized": 0.59, "planting_depth_rdo_m": 0.07, "maximum_root_depth_rdmax_m": 1.0, "alpha_3_intercept_by_system": { "gravedad": 0.8, "aspersion": 0.6 }, "alpha_4_slope": 0.1,
+          "thermal_cycle_classification_gdd": { "ciclo_corto": [1150.0, 1315.0], "ciclo_intermedio": [1315.0, 1590.0], "ciclo_largo": [1590.0, 1760.0] },
+          "base_temperature_tb_c": 10.0, "maximum_temperature_tx_c": 30.0
+        }
+      }
+    },
+    "imta_captacion_agua_2015": {
+      "scall_roof_harvesting_metrics_page_88": {
+        "galvanized_sheet_metal_roof_coefficient_ce": 0.8,
+        "volume_harvested_formula": "Vol_capt = Precip_m * Area_m2 * Ce",
+        "household_water_consumption_reference_tabla_2_6": { "person_liters_day": 30.0, "chicken_liters_day": 0.3, "dog_liters_day": 6.0, "pig_liters_day": 8.0, "goat_liters_day": 11.0, "family_hortaliza_m3_month_average": 1.3 }
+      },
+      "rational_method_peak_flow_page_51": {
+        "formula": "Q_pico_m3_s = 0.0028 * C * i * A",
+        "variables": { "0.0028": "constant_unit_conversion_factor", "C": "runoff_coefficient_adimensional", "i": "rainfall_intensity_mm_hr", "A": "drainage_area_ha" },
+        "tabla_1_11_runoff_coefficients_c_bengtson": {
+          "bosque": { "suelos_A": { "slope_lt_2": 0.08, "slope_2_6": 0.11, "slope_gt_6": 0.14 }, "suelos_B": { "slope_lt_2": 0.1, "slope_2_6": 0.14, "slope_gt_6": 0.18 }, "suelos_C": { "slope_lt_2": 0.12, "slope_2_6": 0.146, "slope_gt_6": 0.2 }, "suelos_D": { "slope_lt_2": 0.15, "slope_2_6": 0.2, "slope_gt_6": 0.25 } },
+          "pradera": { "suelos_A": { "slope_lt_2": 0.14, "slope_2_6": 0.22, "slope_gt_6": 0.30 }, "suelos_B": { "slope_lt_2": 0.2, "slope_2_6": 0.28, "slope_gt_6": 0.37 }, "suelos_C": { "slope_lt_2": 0.26, "slope_2_6": 0.35, "slope_gt_6": 0.44 }, "suelos_D": { "slope_lt_2": 0.3, "slope_2_6": 0.4, "slope_gt_6": 0.5 } },
+          "pastizal": { "suelos_A": { "slope_lt_2": 0.15, "slope_2_6": 0.25, "slope_gt_6": 0.37 }, "suelos_B": { "slope_lt_2": 0.23, "slope_2_6": 0.34, "slope_gt_6": 0.45 }, "suelos_C": { "slope_lt_2": 0.3, "slope_2_6": 0.42, "slope_gt_6": 0.52 }, "suelos_D": { "slope_lt_2": 0.37, "slope_2_6": 0.5, "slope_gt_6": 0.62 } },
+          "tierra_de_cultivo": { "suelos_A": { "slope_lt_2": 0.14, "slope_2_6": 0.18, "slope_gt_6": 0.22 }, "suelos_B": { "slope_lt_2": 0.16, "slope_2_6": 0.21, "slope_gt_6": 0.28 }, "suelos_C": { "slope_lt_2": 0.2, "slope_2_6": 0.25, "slope_gt_6": 0.34 }, "suelos_D": { "slope_lt_2": 0.24, "slope_2_6": 0.29, "slope_gt_6": 0.41 } }
+        },
+        "scs_soil_groups_infiltration_rates_mm_hr": { "A": "7.5_to_12.5", "B": "4.0_to_7.5", "C": "1.25_to_4.0", "D": "0.0_to_1.25" }
+      },
+      "zanjas_bordo_runoff_harvesting_page_127": { "linear_meter_capacity_m3": 0.16, "linear_meter_capacity_liters": 160.0, "dimensions_m": { "depth": 0.4, "width": 0.4, "length": 1.0 }, "high_slope_finesoil_coefficient_ce": 0.8, "design_target": "Calculate zanjas-bordo line spacing by dividing box capacity by the net runoff depth (precipitation * runoff coefficient)." },
+      "solar_pumping_offgrid_components_page_231": { "mandatory_elements": ["source_of_water", "submersible_pump_motor_assembly", "photovoltaic_solar_array", "control_board_disconnectors", "dc_electrical_accessories"], "reference_system_specs": { "pump_model_family": "SQFlex_Grundfos", "operating_voltage_range": "30_to_300_VDC", "pumping_head_capability_m": "0_to_30_meters" } }
+    },
+    "smn_mexico_temperatures_2025": {
+      "Aguascalientes": { "Ene": 14.0, "Feb": 16.8, "Mar": 17.8, "Abr": 19.3, "May": 22.0, "Jun": 20.8, "Jul": 19.4, "Ago": 20.1, "Sep": 20.6, "Oct": 18.6, "Nov": 16.3, "Dic": 15.0, "Anual": 18.4 },
+      "Baja California": { "Ene": 12.1, "Feb": 15.0, "Mar": 15.0, "Abr": 16.9, "May": 20.5, "Jun": 23.5, "Jul": 25.6, "Ago": 26.7, "Sep": 25.6, "Oct": 20.5, "Nov": 17.7, "Dic": 16.3, "Anual": 19.6 },
+      "Baja California Sur": { "Ene": 17.0, "Feb": 19.0, "Mar": 20.0, "Abr": 21.8, "May": 23.9, "Jun": 26.9, "Jul": 28.7, "Ago": 29.8, "Sep": 29.2, "Oct": 26.2, "Nov": 23.7, "Dic": 21.9, "Anual": 24.0 },
+      "Campeche": { "Ene": 24.6, "Feb": 26.4, "Mar": 27.7, "Abr": 28.7, "May": 31.6, "Jun": 30.1, "Jul": 29.8, "Ago": 29.2, "Sep": 29.1, "Oct": 27.9, "Nov": 25.9, "Dic": 25.6, "Anual": 28.1 },
+      "Coahuila": { "Ene": 11.9, "Feb": 17.6, "Mar": 21.8, "Abr": 24.8, "May": 27.6, "Jun": 29.3, "Jul": 28.1, "Ago": 29.6, "Sep": 27.1, "Oct": 24.6, "Nov": 20.4, "Dic": 17.0, "Anual": 23.3 },
+      "Colima": { "Ene": 25.3, "Feb": 25.9, "Mar": 25.2, "Abr": 25.5, "May": 28.2, "Jun": 28.3, "Jul": 28.5, "Ago": 28.6, "Sep": 28.6, "Oct": 28.0, "Nov": 28.0, "Dic": 26.8, "Anual": 27.2 },
+      "Chiapas": { "Ene": 23.5, "Feb": 25.1, "Mar": 26.2, "Abr": 26.3, "May": 28.1, "Jun": 26.3, "Jul": 26.3, "Ago": 26.4, "Sep": 26.4, "Oct": 25.8, "Nov": 24.8, "Dic": 24.1, "Anual": 25.8 },
+      "Chihuahua": { "Ene": 8.3, "Feb": 14.6, "Mar": 15.5, "Abr": 18.9, "May": 22.5, "Jun": 26.6, "Jul": 25.0, "Ago": 25.3, "Sep": 23.4, "Oct": 20.6, "Nov": 15.5, "Dic": 13.2, "Anual": 19.1 },
+      "Ciudad de México": { "Ene": 15.9, "Feb": 17.5, "Mar": 19.8, "Abr": 20.2, "May": 21.6, "Jun": 19.2, "Jul": 18.7, "Ago": 19.0, "Sep": 19.3, "Oct": 17.9, "Nov": 16.3, "Dic": 15.5, "Anual": 18.4 },
+      "Durango": { "Ene": 12.2, "Feb": 15.8, "Mar": 17.6, "Abr": 20.4, "May": 23.1, "Jun": 25.0, "Jul": 22.5, "Ago": 23.1, "Sep": 22.2, "Oct": 20.5, "Nov": 16.6, "Dic": 14.6, "Anual": 19.5 },
+      "Guanajuato": { "Ene": 15.8, "Feb": 18.1, "Mar": 19.6, "Abr": 21.1, "May": 23.5, "Jun": 21.1, "Jul": 20.0, "Ago": 20.5, "Sep": 20.7, "Oct": 19.0, "Nov": 16.6, "Dic": 16.0, "Anual": 19.3 },
+      "Guerrero": { "Ene": 24.0, "Feb": 25.6, "Mar": 26.2, "Abr": 26.7, "May": 28.0, "Jun": 25.6, "Jul": 25.9, "Ago": 25.9, "Sep": 25.5, "Oct": 25.3, "Nov": 25.6, "Dic": 25.1, "Anual": 25.8 },
+      "Hidalgo": { "Ene": 15.5, "Feb": 17.8, "Mar": 19.9, "Abr": 20.5, "May": 23.2, "Jun": 21.1, "Jul": 20.3, "Ago": 20.8, "Sep": 21.1, "Oct": 18.5, "Nov": 17.2, "Dic": 16.4, "Anual": 19.4 },
+      "Jalisco": { "Ene": 18.2, "Feb": 20.2, "Mar": 21.0, "Abr": 22.5, "May": 24.8, "Jun": 24.4, "Jul": 23.3, "Ago": 23.3, "Sep": 23.9, "Oct": 22.7, "Nov": 20.7, "Dic": 19.2, "Anual": 22.0 },
+      "Estado de México": { "Ene": 13.1, "Feb": 14.5, "Mar": 16.3, "Abr": 16.6, "May": 18.5, "Jun": 17.0, "Jul": 16.4, "Ago": 16.8, "Sep": 17.1, "Oct": 15.5, "Nov": 13.4, "Dic": 13.2, "Anual": 15.7 },
+      "Michoacán": { "Ene": 17.5, "Feb": 19.3, "Mar": 20.7, "Abr": 21.6, "May": 23.8, "Jun": 21.6, "Jul": 20.9, "Ago": 20.9, "Sep": 20.7, "Oct": 20.8, "Nov": 19.1, "Dic": 18.3, "Anual": 20.4 },
+      "Morelos": { "Ene": 19.8, "Feb": 22.6, "Mar": 24.6, "Abr": 25.5, "May": 26.3, "Jun": 23.3, "Jul": 22.4, "Ago": 22.6, "Sep": 22.5, "Oct": 21.9, "Nov": 20.9, "Dic": 20.9, "Anual": 22.8 },
+      "Nayarit": { "Ene": 20.1, "Feb": 22.5, "Mar": 22.0, "Abr": 24.2, "May": 26.6, "Jun": 28.6, "Jul": 28.2, "Ago": 28.3, "Sep": 28.1, "Oct": 27.9, "Nov": 26.2, "Dic": 23.9, "Anual": 25.5 },
+      "Nuevo León": { "Ene": 13.5, "Feb": 19.0, "Mar": 22.6, "Abr": 25.0, "May": 27.4, "Jun": 27.6, "Jul": 28.4, "Ago": 28.8, "Sep": 26.5, "Oct": 24.3, "Nov": 21.0, "Dic": 17.5, "Anual": 23.5 },
+      "Oaxaca": { "Ene": 21.3, "Feb": 23.7, "Mar": 24.8, "Abr": 25.5, "May": 26.9, "Jun": 24.7, "Jul": 25.2, "Ago": 25.0, "Sep": 24.3, "Oct": 23.5, "Nov": 22.6, "Dic": 21.4, "Anual": 24.1 },
+      "Puebla": { "Ene": 15.3, "Feb": 17.6, "Mar": 19.6, "Abr": 20.1, "May": 22.1, "Jun": 19.9, "Jul": 19.6, "Ago": 20.0, "Sep": 19.5, "Oct": 18.5, "Nov": 16.6, "Dic": 16.5, "Anual": 18.8 },
+      "Querétaro": { "Ene": 16.4, "Feb": 18.9, "Mar": 21.0, "Abr": 21.9, "May": 24.8, "Jun": 22.3, "Jul": 21.2, "Ago": 21.5, "Sep": 21.3, "Oct": 19.5, "Nov": 17.5, "Dic": 17.1, "Anual": 20.3 },
+      "Quintana Roo": { "Ene": 24.6, "Feb": 26.0, "Mar": 26.8, "Abr": 27.5, "May": 29.9, "Jun": 29.4, "Jul": 29.7, "Ago": 29.8, "Sep": 29.2, "Oct": 28.3, "Nov": 26.1, "Dic": 25.9, "Anual": 27.8 },
+      "San Luis Potosí": { "Ene": 17.0, "Feb": 20.7, "Mar": 23.5, "Abr": 25.1, "May": 28.1, "Jun": 25.6, "Jul": 25.0, "Ago": 26.3, "Sep": 25.8, "Oct": 23.3, "Nov": 21.1, "Dic": 19.7, "Anual": 23.4 },
+      "Sinaloa": { "Ene": 19.3, "Feb": 21.5, "Mar": 22.0, "Abr": 24.9, "May": 27.6, "Jun": 31.2, "Jul": 30.4, "Ago": 30.6, "Sep": 30.1, "Oct": 29.0, "Nov": 25.7, "Dic": 23.5, "Anual": 26.3 },
+      "Sonora": { "Ene": 13.6, "Feb": 17.8, "Mar": 18.2, "Abr": 21.2, "May": 24.4, "Jun": 30.0, "Jul": 31.1, "Ago": 32.0, "Sep": 29.5, "Oct": 25.6, "Nov": 21.1, "Dic": 19.0, "Anual": 23.6 },
+      "Tabasco": { "Ene": 24.5, "Feb": 25.9, "Mar": 27.7, "Abr": 28.5, "May": 31.3, "Jun": 29.7, "Jul": 29.8, "Ago": 29.7, "Sep": 29.1, "Oct": 28.1, "Nov": 26.0, "Dic": 25.6, "Anual": 28.0 },
+      "Tamaulipas": { "Ene": 17.0, "Feb": 20.8, "Mar": 24.5, "Abr": 26.5, "May": 29.5, "Jun": 29.2, "Jul": 28.9, "Ago": 30.2, "Sep": 28.6, "Oct": 26.6, "Nov": 23.6, "Dic": 20.7, "Anual": 25.5 },
+      "Tlaxcala": { "Ene": 12.7, "Feb": 14.4, "Mar": 16.2, "Abr": 16.3, "May": 18.4, "Jun": 16.2, "Jul": 16.3, "Ago": 16.4, "Sep": 16.8, "Oct": 15.3, "Nov": 13.5, "Dic": 13.3, "Anual": 15.5 },
+      "Veracruz": { "Ene": 18.6, "Feb": 20.9, "Mar": 23.0, "Abr": 23.7, "May": 26.7, "Jun": 24.7, "Jul": 25.5, "Ago": 26.1, "Sep": 25.3, "Oct": 23.7, "Nov": 22.2, "Dic": 20.4, "Anual": 23.4 },
+      "Yucatán": { "Ene": 23.8, "Feb": 25.9, "Mar": 26.9, "Abr": 27.6, "May": 30.8, "Jun": 29.7, "Jul": 29.3, "Ago": 29.2, "Sep": 28.7, "Oct": 27.4, "Nov": 25.2, "Dic": 24.8, "Anual": 27.4 },
+      "Zacatecas": { "Ene": 13.3, "Feb": 16.0, "Mar": 16.5, "Abr": 19.0, "May": 22.2, "Jun": 21.8, "Jul": 20.0, "Ago": 20.5, "Sep": 20.1, "Oct": 18.4, "Nov": 15.6, "Dic": 14.7, "Anual": 18.2 },
+      "Nacional": { "Ene": 15.9, "Feb": 19.3, "Mar": 20.8, "Abr": 22.8, "May": 25.5, "Jun": 26.4, "Jul": 26.1, "Ago": 26.6, "Sep": 25.5, "Oct": 23.5, "Nov": 20.5, "Dic": 18.8, "Anual": 22.6 }
+    }
+  },
+  "deterministic_pruning_rules": {
+    "topography_exclusions": {
+      "slope_pendiente": {
+        "prohibited_methods": ["gravity_surface"],
+        "reason_en": "Slope breaks surface water application uniformity and triggers topsoil erosion according to Martinez Elizondo criteria.",
+        "forced_action": "Prune gravity_surface. Emitters must be pressure or localized."
+      }
+    },
+    "soil_exclusions": {
+      "arena": {
+        "prohibited_methods": ["gravity_surface"],
+        "reason_en": "Sandy soils exhibit infiltration rates higher than 6 cm/hour, causing critical water losses via deep percolation.",
+        "forced_action": "Prune gravity_surface. Switch to pressurized systems with high frequency."
+      },
+      "arcilla": {
+        "prohibited_methods": [],
+        "warning_en": "Clay soils have very low infiltration rates; high application rates will cause waterlogging and root asphyxiation."
+      }
+    },
+    "crop_exclusions": {
+      "berries": {
+        "prohibited_methods": ["gravity_surface", "aspersion"],
+        "reason_en": "Berries require precision localization; direct foliage water impact from sprinklers induces fungal diseases and flower drop.",
+        "forced_action": "Enforce drip or micro-sprinkling regardless of budget preference."
+      },
+      "vegetables": {
+        "prohibited_methods": ["gravity_surface"],
+        "reason_en": "High-value row crops demand strict moisture control to avoid root rot and guarantee commercial quality."
+      }
+    },
+    "climate_exclusions": {
+      "arid_seco": {
+        "warning_en": "High atmospheric demand and evaporation require night irrigation schedules to maintain application efficiency."
+      }
+    },
+    "conagua_regional_pressure_exclusions": {
+      "Muy alto": {
+        "prohibited_methods": ["gravity_surface"],
+        "reason_en": "Water pressure index exceeds 100% in RHA XIII. Traditional gravity surface irrigation is completely banned due to critical environmental stress.",
+        "forced_action": "Enforce mandatory high-efficiency localized drip irrigation package."
+      },
+      "Alto": {
+        "prohibited_methods": ["gravity_surface"],
+        "reason_en": "Regional water exploitation ratio is between 40% and 100% (RHAs I, II, III, IV, VI, VII, VIII). Surface gravity packages are restricted to prevent depletion.",
+        "forced_action": "Recommend micro-sprinkling or drip localized packages to meet regional water conservation targets."
+      }
+    },
+    "water_quality_chemical_rules": {
+      "hard_water_high_calcium": {
+        "warning_en": "High calcium/magnesium scaling risk. Localized drip irrigation requires mandatory continuous acid injection treatment to maintain pH thresholds and prevent emitter clogging.",
+        "forced_action": "Inject chemical treatment note into localized packages."
+      },
+      "high_iron_magnesium": {
+        "warning_en": "Critical iron precipitation hazard. Emitter clogging is highly probable unless continuous chlorination or acid flushing is integrated into the cabezal filtration suite.",
+        "forced_action": "Inject chemical oxidation requirement note into localized packages."
+      }
+    }
+  },
+  "hydraulic_filtration_rules_capitulo_3": {
+    "water_source_treatment": {
+      "canal": {
+        "primary": "filtro_de_arena_o_grava",
+        "primary_spec": "Tanque cilindrico con capa minima de 50 cm de espesor and espacio libre superior para expansion del 15 al 25 por ciento en retrolavado.",
+        "secondary": "filtro_de_mallas_o_anillos",
+        "justification_en": "Surface canal water carries high organic and sediment loads. Media depth filtration is mandatory to prevent physical emitter clogging."
+      },
+      "presa": {
+        "primary": "filtro_de_arena_o_grava",
+        "secondary": "filtro_de_anillos_ranurados",
+        "justification_en": "Reservoirs present seasonal algae blooms. Screen filters must be avoided as primary units due to instant blinding."
+      },
+      "pozo": {
+        "primary": "hidrociclon",
+        "primary_spec": "Separador centrifugo vertical. Consigue separar hasta el 98 por ciento de las particulas de arena mayores a 100 micras.",
+        "secondary": "filtro_de_mallas_seguridad",
+        "justification_en": "Deep wells pull heavy inorganic sand particles; centrifugal separation minimizes secondary screen maintenance costs."
+      }
+    },
+    "mesh_selection_matrix_page_306": {
+      "drip_irrigation": {
+        "nozzle_safety_ratio": "1/7_to_1/10_of_emitter_passage",
+        "standard_mesh": 120,
+        "micron_equivalent": 130,
+        "clogging_risk": "critical"
+      },
+      "micro_sprinkler": {
+        "nozzle_safety_ratio": "1/5_of_emitter_passage",
+        "standard_mesh": 80,
+        "micron_equivalent": 200,
+        "clogging_risk": "medium"
+      },
+      "portable_sprinkler": {
+        "nozzle_safety_ratio": "1/5_of_emitter_passage",
+        "standard_mesh": 40,
+        "micron_equivalent": 400,
+        "clogging_risk": "low"
+      }
+    },
+    "pipe_nominal_pressure_limits_kgf_cm2": {
+      "low_density_polyethylene_bd": {
+        "max_circumferential_working_tension": 40.0,
+        "recommended_use": "Portative lateral lines and emitter lines"
+      },
+      "high_density_polyethylene_ad": {
+        "max_circumferential_working_tension": 50.0,
+        "recommended_use": "Distributors, tertiary and main pipelines under high temperature"
+      },
+      "pvc_rigid": {
+        "recommended_use": "Main and secondary buried networks with protective safety valves and air ventosas"
+      }
+    }
+  },
+  "final_output_packages": {
+    "low_investment_package": {
+      "system_name": "Riego por Superficie Optimizado con Compuertas Manuales",
+      "efficiency_range": "45% - 60%",
+      "pipe_network": "Tuberias de PVC de baja presion como conduccion principal hacia regaderas.",
+      "emitters": "Compuertas manuales ajustables sobre tuberia superficial de aluminio o lona.",
+      "filtration": "Rejillas fisicas fijas y pichancha de desbaste grueso en la toma del canal.",
+      "pumping_power": "No requiere presion hidrostatica elevada; compatible con derivacion por gravedad o bombeo de bajo caudal.",
+      "fertigation": "No recomendado; distribucion heterogenea de nutrientes.",
+      "ieee_justification_en": "Surface irrigation package restricted to flat terrains (0-1% slope) and medium-to-heavy soil textures (loam/clay). Prohibited for high-slope or sandy environments due to severe run-off and excessive deep percolation risks defined by Martinez Elizondo."
+    },
+    "medium_investment_package": {
+      "system_name": "Sistema de Aspersion Portatil Intermitente / Miniaspersion",
+      "efficiency_range": "75% - 85%",
+      "pipe_network": "Lineas principales de PVC enterradas y laterales portatiles de aluminio de acople rapido.",
+      "emitters": "Aspersores de impacto mecanico o difusores de deflectores fijos sobre estacas portadoras.",
+      "filtration": "Filtro de mallas estandar de 40 a 80 mesh segun el diametro de la boquilla del emisor.",
+      "pumping_power": "Requiere unidad motobomba de combustion interna o motor electrico para asegurar presion operativa de 30 a 40 PSI.",
+      "fertigation": "Compatible con dosificacion basica de agroquimicos solubles, condicionado por la velocidad del viento en la zona.",
+      "ieee_justification_en": "Pressurized overhead package optimized for field crops and forage. The system architecture configuration adapts to uneven topography but is explicitly bounded by regional wind constraints to prevent drastic application efficiency drops.",
+      "solar_compatibility_note": "If input trigger state_7_electricity is solar_offgrid, replace combustion motor with an off-grid SQFlex solar pumping system with 30-300 VDC operating range according to IMTA criteria."
+    },
+    "high_investment_package": {
+      "system_name": "Riego por Goteo Localizado con Lineas Autocompensantes y Fertirrigacion Automatica",
+      "efficiency_range": "90% - 95%",
+      "pipe_network": "Tuberia principal y secundaria de PVC rigido enterrado; lineas terciarias y laterales de polietileno de baja densidad (BD) con aditivo negro de humo al 2.5%.",
+      "emitters": "Goteros integrados autocompensantes (PC) de pared gruesa o cintas de riego de alto espesor con laberintos de flujo turbulentos.",
+      "filtration": "Tren de filtrado compuesto por Filtro de Grava/Arena (capa minima de 50 cm) acoplado en serie con un Filtro de discos o mallas de seguridad de 120 mesh (130 micras).",
+      "pumping_power": "Sistema presurizado eficiente de baja demanda dinamica (15 a 22 PSI), controlado por reguladores de presion en cada subunidad de riego.",
+      "fertigation": "Cabezal de control completo integrado con inyector Venturi o bomba de inyeccion automatica para aplicacion precisa de nutrientes.",
+      "ieee_justification_en": "High-tier localized solution mandatory for high-value sensitive crops (vegetables/berries) and complex topographies. Pressure-compensated emitters counteract hydraulic head losses caused by terrain slopes, while the integrated media filtration train mitigates the critical clogging sensitivity inherent to small emitter diameters when utilizing surface canal water.",
+      "solar_compatibility_note": "If input trigger state_7_electricity is solar_offgrid, integrate a dedicated photovoltaic solar array and DC control panel to power sub-unit solenoid valves and pumping systems.",
+      "chemical_scaling_note": "If state_11_water_quality_chemical is hard_water_high_calcium or high_iron_magnesium, integrating an automatic chemical injection suite (acid/chlorine) into the cabezal control assembly is mandatory to prevent terminal emitter clogging.",
+      "pressure_safety_note": "Low-density polyethylene lateral lines operate under a max circumferential tension of 40 kgf/cm2. Mechanical pressure-compensated regulators must protect each subunit."
+    }
+  },
+  "fao_56_agronomic_equations": {
+    "crop_evapotranspiration": "ETc = Kc * ETo",
+    "total_available_water_mm": "TAW = 1000 * (theta_FC - theta_WP) * Zr",
+    "readily_available_water_mm": "RAW = p * TAW",
+    "depletion_fraction_adjustment": "p = p_table_22 + 0.04 * (5 - ETc)",
+    "orchard_shading_factor_adjustment": {
+      "equation": "ETc_orchard = Kc * ETo * fs",
+      "fs_formula": "fs = fs_initial + (1 - fs_initial) * (canopy_coverage_pct / 100)^3",
+      "canopy_coverage_bounds_pct": [20.0, 70.0],
+      "fs_initial_young_tree": [0.1, 0.3],
+      "justification_en": "Standard linear Kc modeling overestimates water requirements in fruit trees with partial canopy cover, inducing root rot. Shading factor scaling prevents volumetric calculation errors."
+    }
+  }
+}

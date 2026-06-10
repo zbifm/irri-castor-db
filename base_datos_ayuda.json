@@ -1,0 +1,112 @@
+{
+  "modulo_ayuda_nodos_fsm": {
+    "version": "3.0",
+    "fuentes_base": ["IMTA - Ojeda (2015)", "Criterios Técnicos - Martínez", "FAO 56", "CONAGUA"],
+    "nodos": [
+      {
+        "id_nodo": "tipo_cultivo",
+        "variable_objetivo": "Categorización Morfológica y Radicular",
+        "fuente_referencia": "FAO 56",
+        "metodo_recomendado": "Mapeo de Cultivos Comunes a Categorías Técnicas",
+        "descripcion_procedimiento": "Preguntar directamente el nombre común de la planta que se va a sembrar y clasificarla según su profundidad radicular y sensibilidad agronómica.",
+        "indicadores_resolucion": {
+          "hortalizas_vegetales": "Raíz superficial. Ejemplos: Tomate, cebolla, chile, lechuga, calabaza.",
+          "frutales_huertos": "Raíz profunda y copas amplias. Ejemplos: Aguacate, limón, mango, nogal, durazno.",
+          "granos_forrajes": "Cobertura total del suelo. Ejemplos: Maíz, sorgo, alfalfa, trigo, avena.",
+          "berries": "Alta sensibilidad al estrés hídrico. Ejemplos: Fresa, arándano, zarzamora, frambuesa."
+        },
+        "restriccion_fsm": "Si la clasificación es 'berries', bloquear automáticamente el riego por gravedad y forzar la evaluación de riego por goteo."
+      },
+      {
+        "id_nodo": "region_hidrologica",
+        "variable_objetivo": "Estimación del Nivel de Estrés Hídrico",
+        "fuente_referencia": "CONAGUA",
+        "metodo_recomendado": "Correlación Geográfica del Estado",
+        "descripcion_procedimiento": "Ubicar el estado mencionado por el productor dentro de las grandes zonas climáticas de presión hídrica nacional.",
+        "indicadores_resolucion": {
+          "norte_arido": "Estados como Sonora, Chihuahua, Baja California, Coahuila. Alta evaporación, estrés hídrico extremo.",
+          "centro_templado": "Estados como Michoacán, Jalisco, Estado de México, Puebla. Lluvias estacionales, estrés moderado.",
+          "sur_tropico": "Estados como Chiapas, Tabasco, Veracruz, Oaxaca. Alta precipitación, menor presión de extracción."
+        },
+        "restriccion_fsm": "Si la región es 'norte_arido', penalizar la selección de sistemas con eficiencia menor al 75%."
+      },
+      {
+        "id_nodo": "topografia",
+        "variable_objetivo": "Estimación Empírica de la Pendiente",
+        "fuente_referencia": "Criterios Técnicos - Martínez",
+        "metodo_recomendado": "Método Visual de Caída a 10 Metros",
+        "descripcion_procedimiento": "Caminar 10 pasos largos cuesta abajo. Observar a qué altura del cuerpo llegaría una línea recta horizontal trazada desde el punto más alto.",
+        "indicadores_resolucion": {
+          "plano": "El desnivel no supera el tobillo (< 10 cm). Pendiente 0-1%.",
+          "media_pendiente": "El desnivel llega a la rodilla (aprox. 50 cm). Pendiente moderada ~5%.",
+          "alta_pendiente": "El desnivel llega a la cintura o más (> 1 metro). Pendiente fuerte >10%."
+        },
+        "restriccion_fsm": "Si es 'alta_pendiente', bloquear métodos de riego por inundación para evitar erosión."
+      },
+      {
+        "id_nodo": "textura_suelo",
+        "variable_objetivo": "Clasificación de Textura",
+        "fuente_referencia": "IMTA - Ojeda (2015)",
+        "metodo_recomendado": "Prueba de la Cinta y Moldeado al Tacto",
+        "descripcion_procedimiento": "Humedecer un puñado de tierra y amasar. Intentar formar una bola y luego extruir una pequeña cinta (donita) entre los dedos.",
+        "indicadores_resolucion": {
+          "arena": "No forma bola, se desmorona. Áspero. Alta infiltración.",
+          "franco": "Forma bola pero la cinta se rompe rápido. Equilibrado.",
+          "arcilla": "Forma una cinta larga y elástica. Muy pegajoso. Baja infiltración."
+        },
+        "restriccion_fsm": "Si es 'arena', descartar riego por gravedad por altas pérdidas de percolación."
+      },
+      {
+        "id_nodo": "fuente_agua",
+        "variable_objetivo": "Identificación de Carga de Sedimentos y Biológica",
+        "fuente_referencia": "Criterios Técnicos - Martínez",
+        "metodo_recomendado": "Inspección Visual del Origen",
+        "descripcion_procedimiento": "Identificar el cuerpo de agua original para predecir el tipo de filtración necesaria.",
+        "indicadores_resolucion": {
+          "pozo": "Extracción profunda. Agua suele ser clara pero puede tener arenas finas o minerales disueltos.",
+          "canal": "Agua superficial en movimiento. Arrastra partículas pesadas, limos y basura física.",
+          "presa": "Agua superficial estancada. Coloración turbia o verdosa, alta presencia de algas y materia orgánica."
+        },
+        "restriccion_fsm": "Si es 'canal', requerir hidrociclón. Si es 'presa', requerir filtro de grava/arena. Si es 'pozo', bastará con filtro de malla/anillas."
+      },
+      {
+        "id_nodo": "calidad_agua",
+        "variable_objetivo": "Detección Visual de Sales y Metales",
+        "fuente_referencia": "Criterios Técnicos - Martínez",
+        "metodo_recomendado": "Prueba de Oxidación e Inspección de Residuos",
+        "descripcion_procedimiento": "Dejar reposar agua en un vaso por 24 horas. Observar el suelo seco o llaves viejas en busca de costras.",
+        "indicadores_resolucion": {
+          "metales": "El agua en reposo se vuelve rojiza (hierro) o deja sedimento negro (manganeso).",
+          "sarro": "Incrustaciones blancas duras en llaves o costras blancas en el suelo seco."
+        },
+        "restriccion_fsm": "Forzar módulo de inyección de ácidos si se detecta sarro en sistemas de goteo."
+      },
+      {
+        "id_nodo": "energia",
+        "variable_objetivo": "Viabilidad de Bombeo Off-Grid",
+        "fuente_referencia": "IMTA - SCALL",
+        "metodo_recomendado": "Estimación de Distancia y Capacidad de Inversión",
+        "descripcion_procedimiento": "Revisar si hay postes de CFE cerca o si el campo está completamente aislado.",
+        "indicadores_resolucion": {
+          "electrica": "Poste a menos de 200m. Instalación estándar, motores AC.",
+          "combustion": "Sin red eléctrica. Uso de motobombas a gasolina/diésel. Alto costo operativo diario.",
+          "solar": "Sin red eléctrica, buena insolación. Requiere alta inversión inicial pero nulo costo de combustible."
+        },
+        "restriccion_fsm": "Si se selecciona 'solar', restringir los cálculos a parámetros de bombas de corriente continua (DC)."
+      },
+      {
+        "id_nodo": "presupuesto",
+        "variable_objetivo": "Clasificación del Nivel Tecnológico",
+        "fuente_referencia": "Criterios Técnicos - Martínez",
+        "metodo_recomendado": "Asignación de Expectativa de Infraestructura",
+        "descripcion_procedimiento": "Aclarar al productor qué equipos puede costear en cada nivel para fijar el límite final del diseño.",
+        "indicadores_resolucion": {
+          "baja": "Tubería móvil de PVC/aluminio, riego por surcos, sin automatización.",
+          "media": "Tubería fija, microaspersores o cañones, filtración básica manual.",
+          "alta": "Red enterrada, cintilla de goteo, filtración automática, inyección de fertilizantes."
+        },
+        "restriccion_fsm": "El FSM evalúa conflictos finales. (ej. Bloquea el presupuesto bajo si antes se detectó topografía de alta pendiente)."
+      }
+    ]
+  }
+}
